@@ -16,6 +16,34 @@ Run `npm ci` in `frontend/` first to install the pinned `json-schema-to-typescri
 CLI. Generated files are written to `frontend/src/lib/schemas` and
 `frontend/src/lib/interfaces`.
 
+### Provision a storefront admin
+
+Developers with access to the target environment can create an admin account for
+an **existing** storefront and send its user a password-setup link:
+
+```bash
+heroku run --app ceynic-api-staging python -m src.cli provision-admin \
+  --email mom@example.com \
+  --storefront moms-site \
+  --first-name Mom
+```
+
+This runs as a one-off dyno with the staging app's configured database and mail
+settings. For local development, run `uv run ceynic provision-admin` from
+`backend/` with that environment's configuration. The command does not create
+storefronts, and there is no public account provisioning endpoint. The email
+link expires after 24 hours; after that, the user can request a new link from
+the storefront's login page. If email delivery fails, the CLI reports that the
+account was created and the user can use the password-reset flow instead.
+Verify `STOREFRONT_ORIGIN_TEMPLATE` points to the correct frontend environment
+before provisioning. Treat database credentials, environment access, and
+invitation links as secrets; use only the intended environment and do not paste
+links into logs.
+
+For local development, set `FASTAPI_ENV=development` and
+`DEVELOPMENT_TENANT_SLUG` in `backend/.env` to the slug of the storefront to use.
+The development tenant slug has no default and must be configured explicitly.
+
 ## Database migrations
 
 The app uses PostgreSQL and async SQLModel. Alembic reads `DATABASE_URL` from the

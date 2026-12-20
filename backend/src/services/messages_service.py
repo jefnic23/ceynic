@@ -5,7 +5,6 @@ from urllib.parse import urlencode
 from fastapi import BackgroundTasks, Depends, HTTPException, status
 from fastapi_mail import ConnectionConfig, FastMail, MessageSchema, MessageType
 from sqlmodel import select
-
 from src.config import Settings, get_settings
 from src.database import ASYNC_SESSION_DEPENDENCY
 from src.models.storefront import Storefront
@@ -32,7 +31,10 @@ class MessagesService:
         result = await self._session.exec(statement)
         recipients = result.all()
         if not recipients:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Storefront contact not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Storefront contact not found",
+            )
 
         fast_mail = self._get_fast_mail(from_email=email, from_name=name)
         mail_message = MessageSchema(
@@ -43,12 +45,18 @@ class MessagesService:
         )
         self._background_tasks.add_task(fast_mail.send_message, mail_message, "contact.html")
 
-    def send_reset_password_message(self, email: str, token: str, subdomain: str) -> None:
+    async def send_reset_password_message(
+        self,
+        email: str,
+        token: str,
+        subdomain: str,
+        subject: str = "Reset Password Request",
+    ) -> None:
         fast_mail = self._get_fast_mail(self._settings.MAILGUN_SMTP_LOGIN)
         origin = self._settings.STOREFRONT_ORIGIN_TEMPLATE.format(subdomain=subdomain).rstrip("/")
         reset_url = f"{origin}/reset-password?{urlencode({'token': token})}"
         message = MessageSchema(
-            subject="Reset Password Request",
+            subject=subject,
             recipients=[email],
             template_body={"reset_url": reset_url},
             subtype=MessageType.html,

@@ -4,13 +4,12 @@ from fastapi import APIRouter, Depends, Form, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import EmailStr
-from starlette import status
-
 from src.schemas.token import Token
 from src.schemas.token_refresh_request import TokenRefreshRequest
 from src.services.auth_service import AuthService
 from src.services.messages_service import MessagesService
 from src.services.users_service import UsersService
+from starlette import status
 
 router = APIRouter()
 
@@ -56,9 +55,13 @@ async def reset_password_request(
     token = auth_service.generate_reset_token(user)
     subdomain = await users_service.get_subdomain_from_user(user.id)
     if subdomain is None:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Storefront not found")
-    messages_service.send_reset_password_message(email, token, subdomain)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Storefront not found",
+        )
+    await messages_service.send_reset_password_message(email, token, subdomain)
     return JSONResponse("Email sent.")
+
 
 @router.post("/reset_password/{token:str}")
 async def reset_password(
@@ -68,7 +71,10 @@ async def reset_password(
     auth_service: Annotated[AuthService, Depends()],
 ) -> JSONResponse:
     if len(password.encode("utf-8")) > 72:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Password must be at most 72 bytes")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Password must be at most 72 bytes",
+        )
     user = await auth_service.verify_reset_token(token)
     await users_service.update_password(user.id, password)
     return JSONResponse("Your password has been reset.")

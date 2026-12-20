@@ -1,11 +1,11 @@
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
-from hmac import compare_digest, new as hmac_new
+from hmac import compare_digest
+from hmac import new as hmac_new
 from typing import Annotated
 
 from fastapi import Depends, HTTPException
 from jose import JWTError, jwt
-
 from src.config import Settings, get_settings
 from src.database import ASYNC_SESSION_DEPENDENCY
 from src.exceptions import credentials_exception
@@ -102,16 +102,15 @@ class AuthService:
         return user_id
 
     def verify_token(
-        self, token: str, purpose: str = "access", exception: HTTPException = credentials_exception
+        self,
+        token: str,
+        purpose: str = "access",
+        exception: HTTPException = credentials_exception,
     ) -> dict[str, object]:
         try:
             payload = jwt.decode(token, self._settings.SECRET_KEY, algorithms=["HS256"])
             user_id = payload.get("sub")
-            if (
-                not isinstance(user_id, str)
-                or not user_id.isdecimal()
-                or payload.get("purpose") != purpose
-            ):
+            if not isinstance(user_id, str) or not user_id.isdecimal() or payload.get("purpose") != purpose:
                 raise exception
         except JWTError:
             raise exception

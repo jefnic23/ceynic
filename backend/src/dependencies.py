@@ -63,7 +63,11 @@ def get_subdomain(settings: SETTINGS_DEPENDENCY, request: Request) -> str:
     Extracts the subdomain from the incoming request's host header.
     """
     if settings.FASTAPI_ENV == "development":
-        return "traceynicholas"
+        if not settings.DEVELOPMENT_TENANT_SLUG:
+            raise RuntimeError(
+                "DEVELOPMENT_TENANT_SLUG must be set when FASTAPI_ENV is development"
+            )
+        return settings.DEVELOPMENT_TENANT_SLUG
 
     host = request.headers.get("host")
     if not host:

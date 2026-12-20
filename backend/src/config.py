@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     BUNNY_STORAGE_ZONE_REGION: str
     DATABASE_URL: str
     FASTAPI_ENV: str = "production"
+    DEVELOPMENT_TENANT_SLUG: str | None = None
     SQLALCHEMY_TRACK_MODIFICATIONS: bool = False
     MAILGUN_SMTP_SERVER: str
     MAILGUN_SMTP_PORT: int
